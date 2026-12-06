@@ -307,7 +307,7 @@ checksum = "e0921b3876b3a1df8a1c9f912e7f94342458022c2e84288015893d83c4d62a79"
 
 [[package]]
 name = "class_generator"
-version = "2.0.0"
+version = "3.0.0"
 dependencies = [
  "bitflags",
  "derive-new",
@@ -794,7 +794,7 @@ checksum = "735eaa21a6a5ffb2e84362faaeb90c05ba8e19797ca30428478cb6ea3a4921bc"
 
 [[package]]
 name = "havok_classes"
-version = "2.0.0"
+version = "3.0.0"
 dependencies = [
  "bitflags",
  "educe",
@@ -810,7 +810,7 @@ dependencies = [
 
 [[package]]
 name = "havok_serde"
-version = "2.0.0"
+version = "3.0.0"
 dependencies = [
  "arrayvec",
  "havok_types",
@@ -819,7 +819,7 @@ dependencies = [
 
 [[package]]
 name = "havok_types"
-version = "2.0.0"
+version = "3.0.0"
 dependencies = [
  "lexical",
  "pretty_assertions",
@@ -831,7 +831,7 @@ dependencies = [
 
 [[package]]
 name = "havok_types_derive"
-version = "2.0.0"
+version = "3.0.0"
 dependencies = [
  "havok_types_derive_proc_macros",
 ]
@@ -865,7 +865,7 @@ checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
 
 [[package]]
 name = "hkxc"
-version = "2.0.0"
+version = "3.0.0"
 dependencies = [
  "clap",
  "clap_complete_command",
@@ -990,7 +990,7 @@ dependencies = [
 
 [[package]]
 name = "inheritance_tree_gen"
-version = "2.0.0"
+version = "3.0.0"
 dependencies = [
  "class_generator",
  "jwalk",
@@ -1741,7 +1741,7 @@ dependencies = [
 
 [[package]]
 name = "serde_hkx"
-version = "2.0.0"
+version = "3.0.0"
 dependencies = [
  "bitflags",
  "byteorder",
@@ -1765,7 +1765,7 @@ dependencies = [
 
 [[package]]
 name = "serde_hkx_features"
-version = "2.0.0"
+version = "3.0.0"
 dependencies = [
  "auto_charset",
  "clap",
@@ -1788,7 +1788,7 @@ dependencies = [
 
 [[package]]
 name = "serde_hkx_ffi"
-version = "2.0.0"
+version = "3.0.0"
 dependencies = [
  "serde_hkx_features",
 ]
