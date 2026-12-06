@@ -5,7 +5,7 @@ use crate::tri;
 use super::{
     XmlDeserializer,
     parser::{
-        delimited_multispace0_comment,
+        delimited_multispace0_comment_with_multispace0,
         tag::{end_tag, field_start_close_tag, field_start_open_tag},
     },
 };
@@ -118,7 +118,7 @@ impl<'de> MapAccess<'de> for MapDeserializer<'_, 'de> {
                 },
                 winnow::seq! { // Self closing tag (legacy handling - now handled in field_start_close_tag)
                     _: delimited_multispace0("/"),
-                    _: delimited_multispace0_comment(">")
+                    _: delimited_multispace0_comment_with_multispace0(">")
                 }
                 .map(|_| ((None, true), "")),
             )))

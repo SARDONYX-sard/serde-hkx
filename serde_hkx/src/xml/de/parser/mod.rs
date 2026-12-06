@@ -25,11 +25,28 @@ pub fn delimited_comment_multispace0<'a>(
 ///
 /// # Note
 /// Has expected info.
-pub fn delimited_multispace0_comment<'a>(
+pub fn delimited_multispace0_comment_with_multispace0<'a>(
     s: &'static str,
 ) -> impl Parser<&'a str, &'a str, ErrMode<ContextError>> {
     delimited(multispace0, s, comment_multispace0)
         .context(StrContext::Expected(StrContextValue::StringLiteral(s)))
+}
+
+/// Analyze in the following order.
+/// - `multi spaces` -> `s` -> `Comments or multi spaces`
+///
+/// # Note
+/// Has expected info.
+pub fn delimited_multispace0_comment<'a>(
+    s: &'static str,
+) -> impl Parser<&'a str, &'a str, ErrMode<ContextError>> {
+    delimited(multispace0, s, comment0)
+        .context(StrContext::Expected(StrContextValue::StringLiteral(s)))
+}
+
+/// When parse failed.
+fn comment0(input: &mut &str) -> ModalResult<()> {
+    repeat(0.., comment.void()).parse_next(input)
 }
 
 /// Skip comments and whitespace (0 or more times).

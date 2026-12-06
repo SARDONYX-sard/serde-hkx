@@ -1,8 +1,9 @@
 //! XML tag parsers
 use crate::lib::*;
+use crate::xml::de::parser::delimited_multispace0_comment;
 use crate::xml::de::parser::type_kind::pointer;
 
-use super::{delimited_comment_multispace0, delimited_multispace0_comment};
+use super::{delimited_comment_multispace0, delimited_multispace0_comment_with_multispace0};
 use havok_types::{Pointer, Signature};
 use winnow::ascii::{Caseless, digit1, hex_digit1, oct_digit1};
 use winnow::combinator::{delimited, dispatch, fail, seq};
@@ -50,7 +51,7 @@ pub fn end_tag<'a>(tag: &'static str) -> impl Parser<&'a str, (), ErrMode<Contex
         _: delimited_comment_multispace0("<"),
         _: delimited_multispace0("/"),
         _: delimited_multispace0(Caseless(tag)),
-        _: delimited_multispace0_comment(">")
+        _: delimited_multispace0_comment_with_multispace0(">")
     )
     .context(StrContext::Label("end tag"))
     .context(StrContext::Label(tag))
@@ -80,7 +81,7 @@ pub fn class_start_tag<'a>(input: &mut &'a str) -> ModalResult<(Pointer, &'a str
         _: delimited_multispace0("\""),
         radix_digits.map(|digits| Signature::new(digits as u32)),
         _: delimited_multispace0("\""),
-        _: delimited_multispace0_comment(">")
+        _: delimited_multispace0_comment_with_multispace0(">")
     )
     .context(StrContext::Label("Class start tag"))
     .context(StrContext::Expected(StrContextValue::Description(
@@ -128,7 +129,7 @@ pub fn field_start_close_tag(input: &mut &str) -> ModalResult<(Option<u64>, bool
                 number_in_string::<u64>, // e.g. "8"
             ),
             _: delimited_multispace0("/"),
-            _: delimited_multispace0_comment(">")
+            _: delimited_multispace0_comment_with_multispace0(">")
         )
         .map(|((n,),)| (Some(n), true)),
         //
@@ -139,20 +140,20 @@ pub fn field_start_close_tag(input: &mut &str) -> ModalResult<(Option<u64>, bool
                 _: delimited_multispace0("="),
                 number_in_string::<u64>, // e.g. "8"
             ),
-            _: delimited_multispace0_comment(">")
+            _: delimited_multispace0_comment_with_multispace0(">")
         )
         .map(|((n,),)| (Some(n), false)),
         //
         // Handle self-closing tag without numelements: />
         seq!(
             _: delimited_multispace0("/"),
-            _: delimited_multispace0_comment(">")
+            _: delimited_multispace0_comment_with_multispace0(">")
         )
         .map(|()| (None, true)),
         //
         // Handle regular closing tag without numelements: >
         seq!(
-            _: delimited_multispace0_comment(">")
+            _: delimited_multispace0_comment_with_multispace0(">")
         )
         .map(|()| (None, false)),
     ))
