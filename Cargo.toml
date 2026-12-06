@@ -43,7 +43,7 @@ quote       = { version = "1.0.47", default-features = false } # Rust token gen 
 rayon       = { version = "1.12.0" } # Parallel
 schemars    = { version = "1.2.3" }
 serde       = { version = "1.0.229", features = ["derive"] } # (De)Serializer
-serde_json  = { version = "1.0.155" } # To read and write Json files
+serde_json  = { version = "1.0.156" } # To read and write Json files
 serde_with  = "3.25.0" # Serde utility
 similar     = "3.2.1" # Create diff
 snafu       = "0.9.2" # Define all error patterns(with backtrace)

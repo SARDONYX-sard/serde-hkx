@@ -9,13 +9,7 @@ feature-depth = 1
 # More documentation for the advisories section can be found here:
 # https://embarkstudios.github.io/cargo-deny/checks/advisories/cfg.html
 [advisories]
-ignore = [
-  # rustybuzz and ttf-parser are only used through svg_to_ico for build-time
-  # SVG to ICO generation. They are not included in the final binary/runtime
-  # dependency tree. Waiting for resvg/usvg to migrate to maintained crates.
-  "RUSTSEC-2026-0206",
-  "RUSTSEC-2026-0192",
-]
+ignore = []
 
 # This section is considered when running `cargo deny check licenses`
 # More documentation for the licenses section can be found here:

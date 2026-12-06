@@ -18,6 +18,14 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  # Every action (also inside .github/actions/*) must be pinned in actions.lock.
+  # After changing any `uses:`, run `gh actions-lock` and commit the lockfile.
+  actions-lock:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: github/gh-actions-lock@verify/v0.5.1
+
   test:
     strategy:
       fail-fast: false
@@ -29,11 +37,10 @@ jobs:
     runs-on: ${{ matrix.job.os }}
 
     steps:
-      - uses: actions/checkout@v6
-      - name: Rust cache
-        uses: Swatinem/rust-cache@v2.9.1
+      - uses: actions/checkout@v7.0.1
+      - uses: $/.github/actions/setup-rust
         with:
-          prefix-key: cargo-debug-${{ matrix.job.target }}
+          cache-key: cargo-debug-${{ matrix.job.target }}
 
       # https://nexte.st/docs/installation/pre-built-binaries/#using-nextest-in-github-actions
       - name: Install nextest(Parallel Test Execution CLI)
@@ -43,16 +50,15 @@ jobs:
 
   miri:
     runs-on: ubuntu-latest
+    env:
+      # rust-toolchain.toml pins stable, which has no Miri; the env var wins over it.
+      RUSTUP_TOOLCHAIN: nightly
     steps:
-      - uses: actions/checkout@v6
-      - name: Rust cache
-        uses: Swatinem/rust-cache@v2.9.1
+      - uses: actions/checkout@v7.0.1
+      - uses: $/.github/actions/setup-rust
         with:
-          prefix-key: cargo-debug-miri-x86_64_unknown-linux-gnu
-      - name: Install Miri
-        run: |
-          rustup toolchain install nightly --component miri
-          rustup override set nightly
-          cargo miri setup
+          toolchain: nightly
+          components: miri
+          cache-key: miri
       - name: Search undefined behavior
         run: cargo miri test --workspace

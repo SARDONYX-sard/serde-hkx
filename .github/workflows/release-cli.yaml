@@ -36,10 +36,10 @@ jobs:
       contents: write
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7.0.1
 
       - name: Build and Compress
-        uses: ./.github/actions/build-and-compress
+        uses: $/.github/actions/build-and-compress
         with:
           target: ${{ matrix.job.target }}
           profile: ${{ env.PROFILE }}

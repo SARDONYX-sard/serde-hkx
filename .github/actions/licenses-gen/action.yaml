@@ -16,7 +16,7 @@ runs:
   using: "composite"
   steps:
     - name: Install cargo-license
-      uses: taiki-e/install-action@v2
+      uses: taiki-e/install-action@v2.90.16
       with:
         tool: cargo-license,cargo-bundle-licenses
 
