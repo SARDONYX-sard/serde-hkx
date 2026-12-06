@@ -63,7 +63,6 @@ impl From<serde_hkx_features::error::Error> for SerdeHkxError {
             UnsupportedExtensionPath { .. }
             | UnsupportedExtension { .. }
             | MissingExtension { .. }
-            | InvalidStdout
             | KeyParse { .. } => Self::InvalidArgument,
 
             // ----------------------------
@@ -89,11 +88,6 @@ impl From<serde_hkx_features::error::Error> for SerdeHkxError {
             // Thread / runtime
             // ----------------------------
             FailedThreadJoin { .. } => Self::ThreadError,
-            // // ----------------------------
-            // // Optional / external
-            // // ----------------------------
-            // #[cfg(feature = "extra_fmt")]
-            // ExtraSerdeError { .. } => Self::ExternalError,
 
             // #[cfg(feature = "json_schema")]
             // JsonError { .. } => Self::ExternalError,

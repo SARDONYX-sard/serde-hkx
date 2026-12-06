@@ -8,11 +8,9 @@ are compatible with any version of the CLI.
 It can output hkx, xml, json, toml, yaml.
 (json will be used by [`d-merge`](https://github.com/SARDONYX-sard/d-merge)).
 
-### Compatibility
+### Removed extra_fmt from 3.0.0
 
-json, toml, and yaml are still under development.
-This indicates that the form of json may change in the next version.
+This is because the child library—originally developed for the patching tool—only uses JSON, XML, and HKX, and current primary development is taking place there.
+(I forked it because Nemesis's variable constraints necessitated heavy use of Boxes, raising concerns about performance degradation.)
 
-- 0.3.0..0.3.1
-- 0.4.0..0.5.0
-- 0.6.0..0.7.0
+<https://github.com/SARDONYX-forks/d-merge-serde-hkx>

@@ -24,16 +24,6 @@ pub enum Format {
     Win32,
     /// XML
     Xml,
-
-    #[cfg(feature = "extra_fmt")]
-    /// json
-    Json,
-    #[cfg(feature = "extra_fmt")]
-    /// yaml
-    Toml,
-    #[cfg(feature = "extra_fmt")]
-    /// yaml
-    Yaml,
 }
 
 impl core::fmt::Display for Format {
@@ -42,12 +32,6 @@ impl core::fmt::Display for Format {
             Self::Amd64 => write!(f, "amd64"),
             Self::Win32 => write!(f, "win32"),
             Self::Xml => write!(f, "xml"),
-            #[cfg(feature = "extra_fmt")]
-            Self::Json => write!(f, "json"),
-            #[cfg(feature = "extra_fmt")]
-            Self::Toml => write!(f, "toml"),
-            #[cfg(feature = "extra_fmt")]
-            Self::Yaml => write!(f, "yaml"),
         }
     }
 }
@@ -72,12 +56,6 @@ impl core::str::FromStr for Format {
             _ if value.eq_ignore_ascii_case("amd64") => Ok(Self::Amd64),
             _ if value.eq_ignore_ascii_case("win32") => Ok(Self::Win32),
             _ if value.eq_ignore_ascii_case("xml") => Ok(Self::Xml),
-            #[cfg(feature = "extra_fmt")]
-            _ if value.eq_ignore_ascii_case("json") => Ok(Self::Json),
-            #[cfg(feature = "extra_fmt")]
-            _ if value.eq_ignore_ascii_case("toml") => Ok(Self::Toml),
-            #[cfg(feature = "extra_fmt")]
-            _ if value.eq_ignore_ascii_case("yaml") => Ok(Self::Yaml),
             _ => Err(ParseFormatError),
         }
     }
@@ -97,16 +75,8 @@ impl Format {
     #[inline]
     pub const fn as_extension(&self) -> &str {
         match *self {
-            Self::Amd64 => "hkx",
-            Self::Win32 => "hkx",
+            Self::Amd64 | Self::Win32 => "hkx",
             Self::Xml => "xml",
-
-            #[cfg(feature = "extra_fmt")]
-            Self::Json => "json",
-            #[cfg(feature = "extra_fmt")]
-            Self::Toml => "toml",
-            #[cfg(feature = "extra_fmt")]
-            Self::Yaml => "yaml",
         }
     }
 
@@ -142,15 +112,6 @@ impl Format {
         Ok(match ext {
             ext if ext.eq_ignore_ascii_case("hkx") => hkx_checker::detect_hkx_format(path)?,
             ext if ext.eq_ignore_ascii_case("xml") => Self::Xml,
-
-            #[cfg(feature = "extra_fmt")]
-            ext if ext.eq_ignore_ascii_case("json") => Self::Json,
-            #[cfg(feature = "extra_fmt")]
-            ext if ext.eq_ignore_ascii_case("toml") => Self::Toml,
-            #[cfg(feature = "extra_fmt")]
-            ext if ext.eq_ignore_ascii_case("yaml") || ext.eq_ignore_ascii_case("yml") => {
-                Self::Yaml
-            }
             _ => {
                 return Err(Error::UnsupportedExtensionPath {
                     path: path.to_path_buf(),
@@ -188,14 +149,6 @@ impl Format {
             ext if ext.eq_ignore_ascii_case("hkx") => Self::Xml,
             ext if ext.eq_ignore_ascii_case("xml") => Self::Amd64,
 
-            #[cfg(feature = "extra_fmt")]
-            ext if ext.eq_ignore_ascii_case("json") => Self::Amd64,
-            #[cfg(feature = "extra_fmt")]
-            ext if ext.eq_ignore_ascii_case("toml") => Self::Amd64,
-            #[cfg(feature = "extra_fmt")]
-            ext if ext.eq_ignore_ascii_case("yaml") || ext.eq_ignore_ascii_case("yml") => {
-                Self::Amd64
-            }
             _ => {
                 return Err(Error::UnsupportedExtensionPath {
                     path: path.to_path_buf(),
@@ -231,14 +184,6 @@ impl Format {
             ext if ext.eq_ignore_ascii_case("hkx") => Self::Amd64,
             ext if ext.eq_ignore_ascii_case("xml") => Self::Xml,
 
-            #[cfg(feature = "extra_fmt")]
-            ext if ext.eq_ignore_ascii_case("json") => Self::Json,
-            #[cfg(feature = "extra_fmt")]
-            ext if ext.eq_ignore_ascii_case("toml") => Self::Toml,
-            #[cfg(feature = "extra_fmt")]
-            ext if ext.eq_ignore_ascii_case("yaml") || ext.eq_ignore_ascii_case("yml") => {
-                Self::Yaml
-            }
             _ => {
                 return Err(Error::UnsupportedExtension {
                     ext: ext.to_string_lossy().to_string(),
@@ -364,36 +309,6 @@ where
 
             return on_xml(classes);
         }
-        #[cfg(feature = "extra_fmt")]
-        Format::Json => {
-            use crate::types_wrapper::ClassPtrMap;
-            let classes = sonic_rs::from_slice::<ClassPtrMap>(bytes)
-                .context(crate::serde::de::JsonSnafu {})
-                .with_context(|_| crate::error::DeSnafu {
-                    input: input.to_path_buf(),
-                })?;
-            classes.into_class_map()
-        }
-        #[cfg(feature = "extra_fmt")]
-        Format::Toml => {
-            use crate::types_wrapper::ClassPtrMap;
-            let classes = basic_toml::from_slice::<ClassPtrMap>(bytes)
-                .context(crate::serde::de::TomlSnafu {})
-                .with_context(|_| crate::error::DeSnafu {
-                    input: input.to_path_buf(),
-                })?;
-            classes.into_class_map()
-        }
-        #[cfg(feature = "extra_fmt")]
-        Format::Yaml => {
-            use crate::types_wrapper::ClassPtrMap;
-            let classes = serde_norway::from_slice::<ClassPtrMap>(bytes)
-                .context(crate::serde::de::YamlSnafu {})
-                .with_context(|_| crate::error::DeSnafu {
-                    input: input.to_path_buf(),
-                })?;
-            classes.into_class_map()
-        }
     };
 
     on_other(classes)
@@ -418,11 +333,6 @@ where
                 Format::Amd64 | Format::Win32 | Format::Xml => {
                     crate::serde::ser::to_bytes(&mut classes, output_format)
                 }
-                #[cfg(feature = "extra_fmt")]
-                Format::Json | Format::Toml | Format::Yaml => {
-                    let mut classes = crate::types_wrapper::ClassPtrMap::from_class_map(classes);
-                    crate::serde_extra::ser::to_bytes(&mut classes, output_format)
-                }
             }
             .with_context(|_| crate::error::SerSnafu {
                 input: input.to_path_buf(),
@@ -432,11 +342,6 @@ where
             match output_format {
                 Format::Amd64 | Format::Win32 | Format::Xml => {
                     crate::serde::ser::to_bytes(&mut classes, output_format)
-                }
-                #[cfg(feature = "extra_fmt")]
-                Format::Json | Format::Toml | Format::Yaml => {
-                    let mut classes = crate::types_wrapper::ClassPtrMap::from_class_map(classes);
-                    crate::serde_extra::ser::to_bytes(&mut classes, output_format)
                 }
             }
             .with_context(|_| crate::error::SerSnafu {
@@ -469,11 +374,6 @@ where
     match output_format {
         Format::Amd64 | Format::Win32 | Format::Xml => {
             crate::serde::ser::to_bytes(&mut classes, output_format)
-        }
-        #[cfg(feature = "extra_fmt")]
-        Format::Json | Format::Toml | Format::Yaml => {
-            let mut classes = crate::types_wrapper::ClassPtrMap::from_class_map(classes);
-            crate::serde_extra::ser::to_bytes(&mut classes, output_format)
         }
     }
     .with_context(|_| crate::error::SerSnafu {

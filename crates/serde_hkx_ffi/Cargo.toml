@@ -1,18 +1,18 @@
 [package]
-name = "serde_hkx_ffi"
-authors.workspace = true
-categories.workspace = true
-description.workspace = true
-edition.workspace = true
-keywords.workspace = true
-license.workspace = true
-readme.workspace = true
-repository.workspace = true
+name                   = "serde_hkx_ffi"
+authors.workspace      = true
+categories.workspace   = true
+description.workspace  = true
+edition.workspace      = true
+keywords.workspace     = true
+license.workspace      = true
+readme.workspace       = true
+repository.workspace   = true
 rust-version.workspace = true
-version.workspace = true
+version.workspace      = true
 
 [lib]
-name = "serde_hkx_ffi"
+name       = "serde_hkx_ffi"
 crate-type = ["staticlib"]
 
 [dependencies]

@@ -8,10 +8,8 @@ pub mod fs;
 pub mod json_schema_gen;
 pub mod progress;
 pub mod serde;
-#[cfg(feature = "extra_fmt")]
-pub mod serde_extra;
 pub mod tree;
-#[cfg(any(feature = "extra_fmt", feature = "json_schema"))]
+#[cfg(feature = "json_schema")]
 pub mod types_wrapper;
 pub mod verify;
 

@@ -56,6 +56,7 @@
     "nextest",
     "numelements",
     "offsetof",
+    "perInstanceCollidables",
     "Pixmap",
     "PREALLOC",
     "prettyplease",
@@ -102,11 +103,11 @@
     "windres",
     "winres",
     "xmmintrin",
-    "zerocopy"
+    "zerocopy",
   ],
   "ignorePaths": [
     "assets/classes/*",
     "crates/havok_classes/src/generated*",
-    "crates/havok_classes/tests"
-  ]
+    "crates/havok_classes/tests",
+  ],
 }

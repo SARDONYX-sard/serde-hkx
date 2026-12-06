@@ -20,9 +20,9 @@ runs:
   using: "composite"
   steps:
     - name: Rust cache
-      uses: Swatinem/rust-cache@v2.9.1
+      uses: $/.github/actions/setup-rust
       with:
-        prefix-key: cargo-${{ inputs.profile }}-${{ inputs.target }}-${{ inputs.features }}
+        cache-key: cargo-${{ inputs.profile }}-${{ inputs.target }}-${{ inputs.features }}
 
     - run: |
         if [[ -z "${{ inputs.features }}" ]]; then
@@ -33,7 +33,7 @@ runs:
       shell: bash
 
     - name: Generate LICENSES.toml
-      uses: ./.github/actions/licenses-gen
+      uses: $/.github/actions/licenses-gen
       with:
         output_path: ./LICENSES.toml
 
