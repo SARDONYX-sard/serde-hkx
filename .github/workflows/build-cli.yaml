@@ -39,26 +39,6 @@ jobs:
               os: ubuntu-latest,
               asset: serde-hkx-cli-x86_64-unknown-linux-gnu.tar.gz,
             }
-
-          # extra_fmt(json) features
-          - {
-              target: aarch64-apple-darwin,
-              os: macos-latest,
-              asset: serde-hkx-cli-aarch64-apple-darwin-extra_fmt.tar.gz,
-              features: extra_fmt,
-            }
-          - {
-              target: x86_64-pc-windows-msvc,
-              os: windows-latest,
-              asset: serde-hkx-cli-x86_64-pc-windows-msvc-extra_fmt.zip,
-              features: extra_fmt,
-            }
-          - {
-              target: x86_64-unknown-linux-gnu,
-              os: ubuntu-latest,
-              asset: serde-hkx-cli-x86_64-unknown-linux-gnu-extra_fmt.tar.gz,
-              features: extra_fmt,
-            }
     runs-on: ${{ matrix.job.os }}
     permissions:
       contents: read

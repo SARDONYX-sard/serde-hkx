@@ -19,25 +19,6 @@ pub fn to_bytes(classes: &mut ClassMap<'_>, output_format: Format) -> Result<Vec
             let xml = serde_hkx::to_string(classes, top_ptr).context(XmlSnafu {})?;
             Ok(xml.into_bytes())
         }
-
-        #[cfg(feature = "extra_fmt")]
-        Format::Json => {
-            classes.sort_for_bytes().context(HkxSnafu {})?;
-            let json = sonic_rs::to_string_pretty(&classes).context(JsonSnafu {})?;
-            Ok(json.into_bytes())
-        }
-        #[cfg(feature = "extra_fmt")]
-        Format::Toml => {
-            classes.sort_for_bytes().context(HkxSnafu {})?;
-            let toml = basic_toml::to_string(&classes).context(TomlSnafu {})?;
-            Ok(toml.into_bytes())
-        }
-        #[cfg(feature = "extra_fmt")]
-        Format::Yaml => {
-            classes.sort_for_bytes().context(HkxSnafu {})?;
-            let toml = serde_norway::to_string(&classes).context(YamlSnafu {})?;
-            Ok(toml.into_bytes())
-        }
     }
 }
 
@@ -60,29 +41,6 @@ pub enum SerError {
     /// {location}: XML Serialize Error: {source}
     Xml {
         source: serde_hkx::errors::ser::Error,
-        #[snafu(implicit)]
-        location: snafu::Location,
-    },
-
-    /// {location}: Json Serialize Error: {source}
-    #[cfg(any(feature = "extra_fmt", feature = "json_schema"))]
-    Json {
-        source: sonic_rs::Error,
-        #[snafu(implicit)]
-        location: snafu::Location,
-    },
-
-    /// {location}: Toml Serialize Error: {source}
-    #[cfg(feature = "extra_fmt")]
-    Toml {
-        source: basic_toml::Error,
-        #[snafu(implicit)]
-        location: snafu::Location,
-    },
-    /// {location}: Yaml Serialize Error: {source}
-    #[cfg(feature = "extra_fmt")]
-    Yaml {
-        source: serde_norway::Error,
         #[snafu(implicit)]
         location: snafu::Location,
     },
