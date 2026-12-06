@@ -22,46 +22,54 @@ impl<'a> StructSerializer<'a> {
         Self { ser, is_root }
     }
 
-    /// serialize elements of `hkArray`.
-    fn serialize_array_elements<V, T>(
+    /// Serialize array elements to the latest pointed data position(after the object), then go back.
+    ///
+    /// This is the common part of `hkArray<T>`, `[hkStringPtr; N]` and `hkRelArray<T>`.
+    ///
+    /// 1. Move to the latest pointed data position(align 16).
+    /// 2. Call `on_dst(serializer, elements_abs, local_dst)`.(e.g. write a local fixup pair or a relative offset)
+    /// 3. Write elements.
+    ///    - Struct/String: the data pointed by them is written after all elements.
+    /// 4. Update the latest pointed data position & go back to the next field position.
+    fn serialize_pointed_elements<V, T, F>(
         &mut self,
         array: V,
         size: TypeSize,
-        local_src: u32,
+        on_dst: F,
     ) -> Result<()>
     where
         V: AsRef<[T]> + Serialize,
         T: Serialize,
+        F: FnOnce(&mut ByteSerializer, u64, u32) -> Result<()>,
     {
         let next_src_pos = self.ser.output.position();
 
-        let (current_abs, last_local_dst) = tri!(self.ser.goto_latest_local_dst(true));
-        self.ser.write_local_fixup_pair(local_src, last_local_dst)?;
+        let (elements_abs, local_dst) = tri!(self.ser.goto_latest_local_dst(true));
+        tri!(on_dst(self.ser, elements_abs, local_dst));
 
-        let len = array.as_ref().len() as u32;
-
-        match size {
+        // Struct/String elements may have pointed data.
+        let one_size = match size {
             TypeSize::Struct {
                 size_x86,
                 size_x86_64,
-            } => {
-                self.ser.is_in_str_array = false;
-                #[rustfmt::skip]
-                let one_size = if self.ser.is_x86 { size_x86 } else { size_x86_64 };
-
-                let write_pointed_pos =
-                    calc_array_elements_write_pos(current_abs, len, one_size, "Struct");
-                self.ser.pointed_pos.push(write_pointed_pos);
-            }
-            TypeSize::String => {
-                self.ser.is_in_str_array = true;
-                let one_size = if self.ser.is_x86 { 4 } else { 8 };
-
-                let write_pointed_pos =
-                    calc_array_elements_write_pos(current_abs, len, one_size, "String");
-                self.ser.pointed_pos.push(write_pointed_pos);
-            }
-            TypeSize::NonPtr => {}
+            } => Some((
+                if self.ser.is_x86 {
+                    size_x86
+                } else {
+                    size_x86_64
+                },
+                false,
+            )),
+            TypeSize::String => Some((if self.ser.is_x86 { 4 } else { 8 }, true)),
+            TypeSize::NonPtr => None,
+        };
+        if let Some((one_size, is_str)) = one_size {
+            self.ser.is_in_str_array = is_str;
+            // The data pointed by the elements is written after all elements.
+            let len = array.as_ref().len() as u64;
+            let elements_end = elements_abs + one_size * len;
+            // NOTE: The alignment of strings in deep structs is done by `ByteSerializer::serialize_cow`.
+            self.ser.pointed_pos.push(elements_end);
         }
         #[cfg(feature = "tracing")]
         tracing::trace!("pointed_pos:({:#x?})", self.ser.pointed_pos);
@@ -69,9 +77,7 @@ impl<'a> StructSerializer<'a> {
         tri!(array.serialize(&mut *self.ser)); // serialize elements all
         self.ser.is_in_str_array = false;
 
-        let updated_last_local_dst = if matches!(size, TypeSize::NonPtr) {
-            self.ser.output.position()
-        } else {
+        let updated_last_local_dst = if one_size.is_some() {
             // Deletes the ptr write destination for the String/Struct pushed by this function.
             tri!(
                 self.ser
@@ -79,6 +85,8 @@ impl<'a> StructSerializer<'a> {
                     .pop()
                     .context(NotFoundPointedPositionSnafu)
             )
+        } else {
+            self.ser.output.position()
         };
         tri!(
             self.ser
@@ -86,65 +94,6 @@ impl<'a> StructSerializer<'a> {
         );
 
         self.ser.output.set_position(next_src_pos); // Go back to the next field serialization position.
-        Ok(())
-    }
-
-    /// Serialize elements of fixed_array(e.g. `[bool; 3]`)
-    ///
-    /// # NOTE
-    /// `hkbGeneratorSyncInfo.syncPoints: [hkbGeneratorSyncInfoSyncPoint; 8]` and this is 64 bytes.
-    /// In other words, embed everything except String types directly into the array.
-    ///
-    /// # Undefined behavior
-    /// If `hkArray` is encountered, undefined behavior occurs.
-    /// However, currently there are no classes in hk2010 that place `[hkArray<T>; N]`.
-    fn serialize_fixed_array_elements<V, T>(
-        &mut self,
-        array: V,
-        size: TypeSize,
-        local_src: u32,
-    ) -> Result<()>
-    where
-        V: AsRef<[T]> + Serialize,
-        T: Serialize,
-    {
-        // Note: In C++, structs within arrays are placed inline within their owning class, unlike hkArray.
-        //       Since the size of the struct affects allocation, they are allocated in place.
-        if matches!(size, TypeSize::NonPtr | TypeSize::Struct { .. }) {
-            tri!(array.serialize(&mut *self.ser)); // serialize [T; N] all.
-            return Ok(());
-        };
-        // ---------------------------------------------------------------------------------
-        // TODO: `[hkStringPtr; N]` does not currently exist, so We're not sure if this is correct.
-
-        let next_src_pos = self.ser.output.position();
-
-        let (current_abs, last_local_dst) = tri!(self.ser.goto_latest_local_dst(true));
-        self.ser.write_local_fixup_pair(local_src, last_local_dst)?;
-
-        let len = array.as_ref().len() as u32;
-
-        self.ser.is_in_str_array = true;
-        let one_size = if self.ser.is_x86 { 4 } else { 8 };
-
-        let write_pointed_pos = calc_array_elements_write_pos(current_abs, len, one_size, "String");
-        self.ser.pointed_pos.push(write_pointed_pos);
-
-        tri!(array.serialize(&mut *self.ser)); // serialize [T; N] all.
-
-        // Deletes the ptr write destination for the String/Struct pushed by this function.
-        let updated_last_local_dst = tri!(
-            self.ser
-                .pointed_pos
-                .pop()
-                .context(NotFoundPointedPositionSnafu)
-        );
-        tri!(
-            self.ser
-                .update_last_local_dst(align!(updated_last_local_dst, 16_u64))
-        );
-        self.ser.output.set_position(next_src_pos); // Go back to the next field serialization position.
-
         Ok(())
     }
 }
@@ -197,7 +146,15 @@ impl<'a> SerializeStruct for StructSerializer<'a> {
     ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
     // Fixed Array
 
-    #[inline]
+    /// Serialize fixed_array(e.g. `[bool; 3]`)
+    ///
+    /// # NOTE
+    /// `hkbGeneratorSyncInfo.syncPoints: [hkbGeneratorSyncInfoSyncPoint; 8]` and this is 64 bytes.
+    /// In other words, embed everything except String types directly into the array.
+    ///
+    /// # Undefined behavior
+    /// If `hkArray` is encountered, undefined behavior occurs.
+    /// However, currently there are no classes in hk2010 that place `[hkArray<T>; N]`.
     fn serialize_fixed_array_field<V, T>(
         &mut self,
         _key: &'static str,
@@ -217,8 +174,18 @@ impl<'a> SerializeStruct for StructSerializer<'a> {
         if value.as_ref().is_empty() {
             return Ok(());
         }
-        let start_relative = tri!(self.ser.relative_position()); // Ptr type need to pointing data position(local.dst).
-        self.serialize_fixed_array_elements(value, size, start_relative)
+
+        // NOTE: In C++, structs within arrays reside on the stack, not the heap. Unlike hkArray,
+        //       they are allocated in place because their size affects the allocation.
+        if matches!(size, TypeSize::NonPtr | TypeSize::Struct { .. }) {
+            return value.serialize(&mut *self.ser); // serialize [T; N] all.
+        }
+
+        // TODO: `[hkStringPtr; N]` does not currently exist, so We're not sure if this is correct.
+        let local_src = tri!(self.ser.relative_position()); // Ptr type need to pointing data position(local.dst).
+        self.serialize_pointed_elements(value, TypeSize::String, |ser, _, local_dst| {
+            ser.write_local_fixup_pair(local_src, local_dst)
+        })
     }
 
     #[inline]
@@ -268,7 +235,9 @@ impl<'a> SerializeStruct for StructSerializer<'a> {
         if len == 0 {
             return Ok(());
         }
-        self.serialize_array_elements(value, size, local_src)
+        self.serialize_pointed_elements(value, size, |ser, _, local_dst| {
+            ser.write_local_fixup_pair(local_src, local_dst)
+        })
     }
 
     #[inline]
@@ -284,6 +253,9 @@ impl<'a> SerializeStruct for StructSerializer<'a> {
 
     #[inline]
     fn end(self) -> Result<()> {
+        if !self.is_root {
+            self.ser.struct_depth -= 1;
+        }
         if self.is_root {
             #[cfg(feature = "tracing")]
             tracing::trace!("pointed_pos:({:#x?})", self.ser.pointed_pos);
@@ -294,23 +266,4 @@ impl<'a> SerializeStruct for StructSerializer<'a> {
         }
         Ok(())
     }
-}
-
-/// Calculate the write position for an array element,
-///
-/// applying align16 if twice nested.(The reason is unknown. However, it has been determined through hkx binary analysis.)
-fn calc_array_elements_write_pos(
-    current_abs_pos: u64,
-    len: u32,
-    one_size: u64,
-    _type_kind: &'static str,
-) -> u64 {
-    let write_pointed_pos = current_abs_pos + (one_size * len as u64);
-
-    #[cfg(feature = "tracing")]
-    tracing::trace!(
-        "Calculate hkArray<{_type_kind}> next local dst: array_base_pos({current_abs_pos:#x}) + one_size({one_size}) * len({len}) = {write_pointed_pos:#x}"
-    );
-
-    write_pointed_pos
 }
