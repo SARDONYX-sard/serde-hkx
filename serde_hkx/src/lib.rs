@@ -41,6 +41,8 @@ macro_rules! tri {
 }
 pub(crate) use tri;
 
+pub use indexmap::IndexMap;
+
 pub use crate::bytes::de::from_bytes;
 pub use crate::bytes::ser::to_bytes;
 pub use crate::sort::HavokSort;
