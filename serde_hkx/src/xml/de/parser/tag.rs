@@ -261,8 +261,7 @@ mod tests {
     name
     =
     "__data__"
->
-"#
+>"#
                 )
                 .is_ok()
         );
